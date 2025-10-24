@@ -13,48 +13,26 @@ export function azureSwaAdapter(opts: AzureSwaAdapterOptions = {}): any {
     cleanStaticGenerated: true,
 
     async generate({ outputEntries, serverOutDir, clientPublicOutDir }) {
-      const serverPackageJsonPath = join(serverOutDir!, 'package.json');
-      const serverPackageJsonCode = `{"type":"module"}`;
       await fs.promises.mkdir(serverOutDir!, { recursive: true });
-      await fs.promises.writeFile(serverPackageJsonPath, serverPackageJsonCode);
 
       const azureSwaModulePath = outputEntries.find(
         (entryName) => entryName.indexOf('entry.azure-swa') === 0
       );
 
-      const funcJsonPath = join(serverOutDir!, 'function.json');
-      const funcJson = JSON.stringify(
+      // Azure Functions v4: package.json with main field pointing to entry file
+      const serverPackageJsonPath = join(serverOutDir!, 'package.json');
+      const serverPackageJsonCode = JSON.stringify(
         {
-          bindings: [
-            {
-              authLevel: 'anonymous',
-              type: 'httpTrigger',
-              direction: 'in',
-              name: 'req',
-              methods: [
-                'get',
-                'head',
-                'post',
-                'put',
-                'delete',
-                'connect',
-                'options',
-                'trace',
-                'patch',
-              ],
-            },
-            {
-              type: 'http',
-              direction: 'out',
-              name: '$return',
-            },
-          ],
-          scriptFile: azureSwaModulePath,
+          type: 'module',
+          main: azureSwaModulePath || 'index.mjs',
         },
         null,
         2
       );
-      await fs.promises.writeFile(funcJsonPath, funcJson);
+      await fs.promises.writeFile(serverPackageJsonPath, serverPackageJsonCode);
+
+      // Note: function.json is not needed in Azure Functions v4
+      // The function registration is handled programmatically in the entry file
 
       // Azure SWA needs an index.html in the dist folder (otherwise it won't deploy)
       if (!fs.existsSync(join(clientPublicOutDir, 'index.html'))) {

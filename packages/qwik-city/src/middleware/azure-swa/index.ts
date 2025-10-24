@@ -1,4 +1,4 @@
-import type { AzureFunction, Context, HttpRequest } from '@azure/functions';
+import type { FunctionHandler, InvocationContext, HttpRequest } from '@azure/functions';
 import { setServerPlatform } from '@builder.io/qwik/server';
 import { requestHandler } from '@builder.io/qwik-city/middleware/request-handler';
 import type {
@@ -48,22 +48,32 @@ interface AzureCookie {
 }
 
 /** @public */
-export function createQwikCity(opts: QwikCityAzureOptions): AzureFunction {
+export function createQwikCity(opts: QwikCityAzureOptions): FunctionHandler {
   const qwikSerializer = {
     _deserializeData,
     _serializeData,
     _verifySerializable,
   };
-  if (opts.manifest) {
-    setServerPlatform(opts.manifest);
+  if ((opts as any).manifest) {
+    setServerPlatform((opts as any).manifest);
   }
-  async function onAzureSwaRequest(context: Context, req: HttpRequest): Promise<AzureResponse> {
+
+  // Azure Functions v4 handler
+  const onAzureSwaRequest: FunctionHandler = async (
+    req: HttpRequest,
+    context: InvocationContext
+  ): Promise<AzureResponse> => {
     try {
-      const url = new URL(req.headers['x-ms-original-url']!);
+      const headers: Record<string, string> = {};
+      req.headers.forEach((value: string, key: string) => {
+        headers[key] = value;
+      });
+
+      const url = new URL(headers['x-ms-original-url']!);
       const options: RequestInit = {
         method: req.method || 'GET',
-        headers: req.headers,
-        body: req.bufferBody || req.rawBody || req.body,
+        headers,
+        body: req.body as BodyInit | null,
       };
 
       const serverRequestEv: ServerRequestEvent<AzureResponse> = {
@@ -80,7 +90,7 @@ export function createQwikCity(opts: QwikCityAzureOptions): AzureFunction {
         getWritableStream: (status, headers, cookies, resolve) => {
           const response: AzureResponse = {
             status,
-            body: new Uint8Array(),
+            body: new Uint8Array(0),
             headers: {},
             cookies: cookies.headers().map((header) => parseString(header)),
           };
@@ -102,7 +112,7 @@ export function createQwikCity(opts: QwikCityAzureOptions): AzureFunction {
 
         getClientConn: () => {
           return {
-            ip: req.headers['x-forwarded-client-Ip'],
+            ip: headers['x-forwarded-client-Ip'],
             country: undefined,
           };
         },
@@ -143,7 +153,7 @@ export function createQwikCity(opts: QwikCityAzureOptions): AzureFunction {
         headers: { 'Content-Type': 'text/plain; charset=utf-8' },
       };
     }
-  }
+  };
 
   return onAzureSwaRequest;
 }
@@ -152,4 +162,4 @@ export function createQwikCity(opts: QwikCityAzureOptions): AzureFunction {
 export interface QwikCityAzureOptions extends ServerRenderOptions {}
 
 /** @public */
-export interface PlatformAzure extends Partial<Context> {}
+export interface PlatformAzure extends Partial<InvocationContext> {}

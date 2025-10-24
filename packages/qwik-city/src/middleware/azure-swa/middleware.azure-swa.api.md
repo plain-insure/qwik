@@ -4,15 +4,15 @@
 
 ```ts
 
-import type { AzureFunction } from '@azure/functions';
-import type { Context } from '@azure/functions';
+import type { FunctionHandler } from '@azure/functions';
+import type { InvocationContext } from '@azure/functions';
 import type { ServerRenderOptions } from '@builder.io/qwik-city/middleware/request-handler';
 
 // @public (undocumented)
-export function createQwikCity(opts: QwikCityAzureOptions): AzureFunction;
+export function createQwikCity(opts: QwikCityAzureOptions): FunctionHandler;
 
 // @public (undocumented)
-export interface PlatformAzure extends Partial<Context> {
+export interface PlatformAzure extends Partial<InvocationContext> {
 }
 
 // @public (undocumented)

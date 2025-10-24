@@ -9,7 +9,7 @@ title: \@builder.io/qwik-city/middleware/azure-swa API Reference
 ```typescript
 export declare function createQwikCity(
   opts: QwikCityAzureOptions,
-): AzureFunction;
+): FunctionHandler;
 ```
 
 <table><thead><tr><th>
@@ -40,17 +40,17 @@ opts
 
 **Returns:**
 
-AzureFunction
+FunctionHandler
 
 [Edit this section](https://github.com/QwikDev/qwik/tree/main/packages/qwik-city/src/middleware/azure-swa/index.ts)
 
 ## PlatformAzure
 
 ```typescript
-export interface PlatformAzure extends Partial<Context>
+export interface PlatformAzure extends Partial<InvocationContext>
 ```
 
-**Extends:** Partial&lt;Context&gt;
+**Extends:** Partial&lt;InvocationContext&gt;
 
 [Edit this section](https://github.com/QwikDev/qwik/tree/main/packages/qwik-city/src/middleware/azure-swa/index.ts)
 
