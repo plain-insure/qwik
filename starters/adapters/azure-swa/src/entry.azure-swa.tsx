@@ -7,6 +7,7 @@
  * - https://qwik.dev/docs/deployments/azure-swa/
  *
  */
+import { app } from "@azure/functions";
 import {
   createQwikRouter,
   type PlatformAzure,
@@ -17,4 +18,13 @@ declare global {
   type QwikRouterPlatform = PlatformAzure;
 }
 
-export default createQwikRouter({ render });
+const onRequest = createQwikRouter({ render });
+
+app.http("render", {
+  route: "render",
+  methods: ["GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
+  authLevel: "anonymous",
+  handler: onRequest,
+});
+
+export default onRequest;

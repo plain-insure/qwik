@@ -56,6 +56,8 @@ The adapter will add a new `vite.config.ts` within the `adapters/` directory, an
     └── entry.azure-swa.tsx
 ```
 
+The generated API integration targets Azure Functions runtime v4 and uses the Node.js v4 programming model (`app.http(...)`).
+
 Additionally, within the `package.json`, the `build.server` and `deploy` scripts will be updated.
 
 ## Production build
@@ -149,3 +151,8 @@ There are three ways to deploy:
    ```
 
 Notice, that you will need an [Azure account](https://signup.azure.com/) in order to complete this step!
+
+## Runtime notes
+
+- Set `platform.apiRuntime` in `public/staticwebapp.config.json` to a supported Node runtime such as `node:20`.
+- Azure Functions extension bundle should be set to `[4.0.0, 5.0.0)` in `azure-functions/host.json`.

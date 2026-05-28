@@ -1,4 +1,4 @@
-import type { AzureFunction, Context, HttpRequest } from '@azure/functions';
+import type { HttpRequest, InvocationContext } from '@azure/functions';
 import { setServerPlatform } from '@qwik.dev/core/server';
 import type {
   ServerRenderOptions,
@@ -48,18 +48,27 @@ interface AzureCookie {
   maxAge?: number;
 }
 
+type AzureFunction = (request: HttpRequest, context: InvocationContext) => Promise<any>;
+
 /** @public */
 export function createQwikRouter(opts: QwikRouterAzureOptions): AzureFunction {
   if (opts.manifest) {
     setServerPlatform(opts.manifest);
   }
-  async function onAzureSwaRequest(context: Context, req: HttpRequest): Promise<AzureResponse> {
+  async function onAzureSwaRequest(
+    req: HttpRequest,
+    context: InvocationContext
+  ): Promise<AzureResponse> {
     try {
-      const url = new URL(req.headers['x-ms-original-url']!);
+      const method = req.method || 'GET';
+      const headers = Object.fromEntries(req.headers.entries());
+      const originalUrl = headers['x-ms-original-url'] || req.url;
+      const url = new URL(originalUrl);
+      const body = method === 'GET' || method === 'HEAD' ? undefined : await req.arrayBuffer();
       const options: RequestInit = {
-        method: req.method || 'GET',
-        headers: req.headers,
-        body: req.bufferBody || req.rawBody || req.body,
+        method,
+        headers,
+        body,
       };
 
       const serverRequestEv: ServerRequestEvent<AzureResponse> = {
@@ -98,7 +107,7 @@ export function createQwikRouter(opts: QwikRouterAzureOptions): AzureFunction {
 
         getClientConn: () => {
           return {
-            ip: req.headers['x-forwarded-client-Ip'],
+            ip: headers['x-forwarded-client-ip'] || headers['x-forwarded-client-Ip'],
             country: undefined,
           };
         },
@@ -125,7 +134,7 @@ export function createQwikRouter(opts: QwikRouterAzureOptions): AzureFunction {
       // For static paths, we assign a static "Not Found" message.
       // This ensures consistency between development and production environments for specific URLs.
       const notFoundHtml =
-        !req.headers.accept?.includes('text/html') || isStaticPath(req.method || 'GET', url)
+        !headers.accept?.includes('text/html') || isStaticPath(method, url)
           ? 'Not Found'
           : getNotFound(url.pathname);
       return {
@@ -161,4 +170,4 @@ export interface QwikRouterAzureOptions extends ServerRenderOptions {}
 export type QwikCityAzureOptions = QwikRouterAzureOptions;
 
 /** @public */
-export interface PlatformAzure extends Partial<Context> {}
+export interface PlatformAzure extends Partial<InvocationContext> {}

@@ -13,48 +13,27 @@ export function azureSwaAdapter(opts: AzureSwaAdapterOptions = {}): any {
     cleanStaticGenerated: true,
 
     async generate({ outputEntries, serverOutDir, clientPublicOutDir }) {
-      const serverPackageJsonPath = join(serverOutDir!, 'package.json');
-      const serverPackageJsonCode = `{"type":"module"}`;
-      await fs.promises.mkdir(serverOutDir!, { recursive: true });
-      await fs.promises.writeFile(serverPackageJsonPath, serverPackageJsonCode);
-
       const azureSwaModulePath = outputEntries.find(
         (entryName) => entryName.indexOf('entry.azure-swa') === 0
       );
+      if (!azureSwaModulePath) {
+        throw new Error('Unable to find the Azure SWA server entry output.');
+      }
 
-      const funcJsonPath = join(serverOutDir!, 'function.json');
-      const funcJson = JSON.stringify(
+      const serverPackageJsonPath = join(serverOutDir!, 'package.json');
+      const serverPackageJsonCode = JSON.stringify(
         {
-          bindings: [
-            {
-              authLevel: 'anonymous',
-              type: 'httpTrigger',
-              direction: 'in',
-              name: 'req',
-              methods: [
-                'get',
-                'head',
-                'post',
-                'put',
-                'delete',
-                'connect',
-                'options',
-                'trace',
-                'patch',
-              ],
-            },
-            {
-              type: 'http',
-              direction: 'out',
-              name: '$return',
-            },
-          ],
-          scriptFile: azureSwaModulePath,
+          type: 'module',
+          main: azureSwaModulePath,
+          dependencies: {
+            '@azure/functions': '^4.0.0',
+          },
         },
         null,
         2
       );
-      await fs.promises.writeFile(funcJsonPath, funcJson);
+      await fs.promises.mkdir(serverOutDir!, { recursive: true });
+      await fs.promises.writeFile(serverPackageJsonPath, serverPackageJsonCode);
 
       // Azure SWA needs an index.html in the dist folder (otherwise it won't deploy)
       if (!fs.existsSync(join(clientPublicOutDir, 'index.html'))) {
